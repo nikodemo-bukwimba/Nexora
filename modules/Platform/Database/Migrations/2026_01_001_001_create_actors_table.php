@@ -10,19 +10,19 @@ return new class extends Migration
 
     public function up(): void
     {
-        Schema::connection('platform')->create('actor_types', function (Blueprint $table) {
+        Schema::connection('platform')->create('actors', function (Blueprint $table) {
             $table->char('id', 26)->primary();
-            $table->string('name', 100)->unique(); // user|organization|ai_agent|iot_device|external_system|virtual_entity
-            $table->string('source', 20)->default('platform'); // platform|module
-            $table->string('module', 100)->nullable(); // which module registered it (null = platform)
-            $table->text('description')->nullable();
-            $table->boolean('is_active')->default(true);
+            $table->string('display_name', 255);
+            $table->text('avatar_url')->nullable();
+            $table->jsonb('metadata')->nullable();  // extensible per actor nature
+            $table->string('status', 50)->default('active'); // active|suspended|inactive
             $table->timestamps();
+            $table->softDeletes();
         });
     }
 
     public function down(): void
     {
-        Schema::connection('platform')->dropIfExists('actor_types');
+        Schema::connection('platform')->dropIfExists('actors');
     }
 };
