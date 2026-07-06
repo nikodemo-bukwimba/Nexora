@@ -77,40 +77,21 @@ class InventoryService implements InventoryServiceInterface
         return InventoryBatch::with(['warehouse'])->findOrFail($id);
     }
 
-    public function listBatches(string $orgId, array $filters, int $perPage): LengthAwarePaginator
-    {
-        // Resolve the full org scope: root + all its branches.
-        // If $orgId is already a branch, this returns just [$orgId].
-        $orgIds = $this->resolveOrgScope($orgId);
+// Modules/Inventory/Services/InventoryService.php
 
-        return InventoryBatch::whereIn('org_id', $orgIds)          // ← was where('org_id', $orgId)
-            ->when(isset($filters['warehouse_id']), fn($q) => $q->where('warehouse_id', $filters['warehouse_id']))
-            ->when(isset($filters['product_id']),   fn($q) => $q->where('product_id',   $filters['product_id']))
-            ->when(isset($filters['variant_id']),   fn($q) => $q->where('variant_id',   $filters['variant_id']))
-            ->when(isset($filters['status']),       fn($q) => $q->where('status',       $filters['status']))
-            ->when(isset($filters['sku']),          fn($q) => $q->where('sku', 'ilike', "%{$filters['sku']}%"))
-            ->with(['warehouse', 'product', 'variant'])
-            ->orderBy('received_at', 'desc')
-            ->paginate($perPage);
-    }
+public function listBatches(string $orgId, array $filters, int $perPage): LengthAwarePaginator
+{
+    return InventoryBatch::where('org_id', $orgId)   // ← exact match; no scope expansion
+        ->when(isset($filters['warehouse_id']), fn($q) => $q->where('warehouse_id', $filters['warehouse_id']))
+        ->when(isset($filters['product_id']),   fn($q) => $q->where('product_id',   $filters['product_id']))
+        ->when(isset($filters['variant_id']),   fn($q) => $q->where('variant_id',   $filters['variant_id']))
+        ->when(isset($filters['status']),       fn($q) => $q->where('status',       $filters['status']))
+        ->when(isset($filters['sku']),          fn($q) => $q->where('sku', 'ilike', "%{$filters['sku']}%"))
+        ->with(['warehouse', 'product', 'variant'])
+        ->orderBy('received_at', 'desc')
+        ->paginate($perPage);
+}
 
-    /**
-     * Returns [$orgId] when it's a branch, or [$orgId, ...branchIds] when root.
-     * Crosses into the Platform module via a lightweight query.
-     */
-    private function resolveOrgScope(string $orgId): array
-    {
-        // Platform orgs live on a different connection — raw query to avoid
-        // pulling the full Platform module as a hard dependency.
-        $branches = \DB::connection('platform')
-            ->table('organizations')
-            ->where('root_org_id', $orgId)   // rows whose root IS this org
-            ->where('id', '!=', $orgId)      // exclude root itself to avoid dup
-            ->pluck('id')
-            ->all();
-
-        return array_merge([$orgId], $branches);
-    }
 
     /**
      * Return FEFO-ordered active batches.

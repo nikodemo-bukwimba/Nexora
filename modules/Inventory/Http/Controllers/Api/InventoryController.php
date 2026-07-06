@@ -18,35 +18,44 @@ class InventoryController extends Controller
      * variant_id is now required — it is the link between a Commerce
      * product variant and its inventory batches.
      */
-    public function receive(Request $request, string $warehouseId): JsonResponse
-    {
-        $request->validate([
-            'product_id'   => ['required', 'string', 'size:26'],
-            'variant_id'   => ['required', 'string', 'size:26'],  // ← now required
-            'org_id'       => ['required', 'string', 'size:26'],
-            'quantity'     => ['required', 'integer', 'min:1'],
-            'unit_cost'    => ['nullable', 'numeric', 'min:0'],
-            'currency'     => ['nullable', 'string', 'size:3'],
-            'sku'          => ['nullable', 'string', 'max:100'],
-            'batch_number' => ['nullable', 'string', 'max:100'],
-            'expires_at'   => ['nullable', 'date'],
-            'best_before_at' => ['nullable', 'date'],
-            'notes'        => ['nullable', 'string'],
-        ]);
+// Modules/Inventory/Http/Controllers/Api/InventoryController.php
 
-        $batch = $this->inventory->receiveBatch(
-            warehouseId: $warehouseId,
-            productId:   $request->product_id,
-            variantId:   $request->variant_id,   // ← passed through
-            orgId:       $request->org_id,
-            data:        array_merge(
-                $request->all(),
-                ['performed_by' => $request->user()->actor_id ?? null]
-            )
-        );
+public function receive(Request $request, string $warehouseId): JsonResponse
+{
+    $request->validate([
+        'product_id'     => ['required', 'string', 'size:26'],
+        'variant_id'     => ['required', 'string', 'size:26'],
+        'quantity'       => ['required', 'integer', 'min:1'],
+        'unit_cost'      => ['nullable', 'numeric', 'min:0'],
+        'currency'       => ['nullable', 'string', 'size:3'],
+        'sku'            => ['nullable', 'string', 'max:100'],
+        'batch_number'   => ['nullable', 'string', 'max:100'],
+        'expires_at'     => ['nullable', 'date'],
+        'best_before_at' => ['nullable', 'date'],
+        'notes'          => ['nullable', 'string'],
+        // org_id removed from validation — derived server-side from warehouse
+    ]);
 
-        return response()->json(['message' => 'Stock received.', 'batch' => $batch], 201);
-    }
+    // Derive org_id from the warehouse itself — prevents caller from injecting a foreign org_id
+    $warehouse = \Modules\Inventory\Models\Warehouse::findOrFail($warehouseId);
+    $orgId = $warehouse->org_id;
+
+    $batch = $this->inventory->receiveBatch(
+        warehouseId: $warehouseId,
+        productId:   $request->product_id,
+        variantId:   $request->variant_id,
+        orgId:       $orgId,              // ← from warehouse, not request body
+        data:        array_merge(
+            $request->all(),
+            [
+                'org_id'       => $orgId,
+                'performed_by' => $request->user()->actor_id ?? null,
+            ]
+        )
+    );
+
+    return response()->json(['message' => 'Stock received.', 'batch' => $batch], 201);
+}
 
     /** GET /api/v1/inventory/batches/{id} */
     public function showBatch(string $id): JsonResponse

@@ -1,4 +1,3 @@
-should i put this:
 <?php
 // routes/api.php
 //
