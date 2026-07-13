@@ -49,19 +49,32 @@ class ProductUpdateController extends Controller
             'title'               => ['required', 'string', 'max:255'],
             'body'                => ['nullable', 'string'],
             'update_type'         => ['required', 'string', 'in:promotion,new_product,general'],
+            'sms_template_type'   => ['required', 'string', 'in:promotion,advertisement'],
             'target_segment'      => ['required', 'string'],
             'send_sms'            => ['boolean'],
             'send_whatsapp'       => ['boolean'],
             'send_in_app'         => ['boolean'],
             'product_ids'         => ['nullable', 'array'],
             'discount_percentage' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'promotion_text'      => ['nullable', 'string', 'max:500'],
+            'contact_phone'       => ['nullable', 'string', 'max:20'],
+            'app_link'            => ['nullable', 'string', 'url', 'max:500'],
             'start_date'          => ['nullable', 'date'],
             'end_date'            => ['nullable', 'date'],
+        ]);
+        
+        // Fields to pass into ProductUpdate::create() — merge with org_id etc.:
+        $fields = $request->only([
+            'title', 'body', 'update_type', 'sms_template_type',
+            'target_segment', 'send_sms', 'send_whatsapp', 'send_in_app',
+            'product_ids', 'discount_percentage',
+            'promotion_text', 'contact_phone', 'app_link',
+            'start_date', 'end_date',
         ]);
 
         $update = ProductUpdate::create(array_merge(
             $request->only([
-                'title', 'body', 'update_type', 'target_segment',
+                'title', 'body', 'update_type', 'sms_template_type', 'target_segment',
                 'send_sms', 'send_whatsapp', 'send_in_app',
                 'product_ids', 'discount_percentage',
                 'start_date', 'end_date',
@@ -97,19 +110,26 @@ class ProductUpdateController extends Controller
         $request->validate([
             'title'               => ['sometimes', 'string', 'max:255'],
             'body'                => ['nullable', 'string'],
+            'sms_template_type'   => ['sometimes', 'string', 'in:promotion,advertisement'],
             'send_sms'            => ['sometimes', 'boolean'],
             'send_whatsapp'       => ['sometimes', 'boolean'],
             'send_in_app'         => ['sometimes', 'boolean'],
             'product_ids'         => ['nullable', 'array'],
             'discount_percentage' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'promotion_text'      => ['nullable', 'string', 'max:500'],
+            'contact_phone'       => ['nullable', 'string', 'max:20'],
+            'app_link'            => ['nullable', 'string', 'url', 'max:500'],
             'start_date'          => ['nullable', 'date'],
             'end_date'            => ['nullable', 'date'],
             'status'              => ['sometimes', 'string', 'in:draft,sending,sent,failed'],
         ]);
-
+        
         $update->update($request->only([
-            'title', 'body', 'send_sms', 'send_whatsapp', 'send_in_app',
-            'product_ids', 'discount_percentage', 'start_date', 'end_date', 'status',
+            'title', 'body', 'sms_template_type',
+            'send_sms', 'send_whatsapp', 'send_in_app',
+            'product_ids', 'discount_percentage',
+            'promotion_text', 'contact_phone', 'app_link',
+            'start_date', 'end_date', 'status',
         ]));
 
         return response()->json(['message' => 'Product update updated.', 'update' => $update->fresh()]);

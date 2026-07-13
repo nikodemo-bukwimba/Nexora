@@ -9,7 +9,11 @@ class ProductUpdate extends PharmaModel
     protected $table    = 'pm_product_updates';
     protected $fillable = [
         'org_id', 'created_by', 'title', 'body', 'update_type',
+        'sms_template_type',
         'discount_percentage',
+        'promotion_text',
+        'contact_phone',
+        'app_link',
         'target_segment', 'target_filters',
         'send_in_app', 'send_whatsapp', 'send_sms',
         'product_ids', 'media_url', 'media_type',
@@ -44,6 +48,7 @@ class ProductUpdate extends PharmaModel
         return $this->hasMany(PromotionProductOverride::class, 'product_update_id');
     }
 
-    public function isDraft(): bool { return $this->status === 'draft'; }
-    public function isSent(): bool  { return $this->status === 'sent'; }
+    public function isDraft(): bool      { return $this->status === 'draft'; }
+    public function isSent(): bool       { return $this->status === 'sent'; }
+    public function isPromotion(): bool  { return $this->sms_template_type === 'promotion'; }
 }
